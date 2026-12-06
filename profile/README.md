@@ -30,16 +30,16 @@
 
 ### Activity Snapshot
 
-_Last refreshed: 2026-12-06 07:29 UTC._
+_Last refreshed: 2026-12-06 20:29 UTC._
 
 _Most recent trigger: `caboose-ai/.github`._
 
 | Repository | Language | Visibility | Open | CI | Last push | Default branch |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | ⏳ running | 2026-12-05 20:27 UTC | `main` (`73d1130`) |
-| [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 1 | ✅ pass | 2026-11-23 15:50 UTC | `main` (`768b7c3`) |
-| [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 0 | ❌ fail | 2026-11-17 23:32 UTC | `main` (`10cf719`) |
-| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Python | Public | 0 | ❌ fail | 2026-11-08 18:17 UTC | `main` (`1d7c7ad`) |
+| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 1 | ⏳ running | 2026-12-06 08:42 UTC | `main` (`a8d65b6`) |
+| [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 2 | ✅ pass | 2026-12-06 08:40 UTC | `main` (`768b7c3`) |
+| [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 1 | ❌ fail | 2026-12-06 08:40 UTC | `main` (`10cf719`) |
+| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Python | Public | 1 | ❌ fail | 2026-12-06 08:40 UTC | `main` (`1d7c7ad`) |
 | [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp) | Go | Public | 0 | – | 2026-11-08 07:12 UTC | `main` (`a72df40`) |
 
 <details>
