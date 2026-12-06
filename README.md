@@ -10,7 +10,7 @@ every repo in the org that has no files of its own.
 | --- | --- |
 | `profile/README.md` | the org profile shown at github.com/caboose-ai. Its `repo-status` block is generated, so don't edit it by hand |
 | `.github/workflows/update-profile-readme.yml` | regenerates the `repo-status` block: every 6 hours, on a `repo-main-updated` dispatch from another repo, or by hand |
-| `.github/workflows/go-ci.yml` | reusable Go CI (gofmt, vet, `go test -race`, build). Used by go-service-template, gobbo and moto-edit |
+| `.github/workflows/go-ci.yml` | reusable Go CI (gofmt, vet, `go test -race`, build), called by the Go repos (go-service-template, gobbo and moto-edit today) |
 | `.github/workflow-templates/` | the "Notify profile README" starter workflow a repo adds to trigger a refresh on push to main |
 | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | org-wide default issue forms and PR template |
 | `SECURITY.md` | org-wide security policy |
