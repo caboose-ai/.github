@@ -30,23 +30,23 @@
 
 ### Activity Snapshot
 
-_Last refreshed: 2026-12-06 20:29 UTC._
+_Last refreshed: 2026-12-07 08:05 UTC._
 
 _Most recent trigger: `caboose-ai/.github`._
 
 | Repository | Language | Visibility | Open | CI | Last push | Default branch |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 1 | ⏳ running | 2026-12-06 08:42 UTC | `main` (`a8d65b6`) |
-| [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 2 | ✅ pass | 2026-12-06 08:40 UTC | `main` (`768b7c3`) |
-| [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 1 | ❌ fail | 2026-12-06 08:40 UTC | `main` (`10cf719`) |
-| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Python | Public | 1 | ❌ fail | 2026-12-06 08:40 UTC | `main` (`1d7c7ad`) |
+| [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 0 | ✅ pass | 2026-12-07 05:56 UTC | `main` (`9e5237f`) |
+| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | ⏳ running | 2026-12-07 05:56 UTC | `main` (`f938953`) |
+| [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 0 | ❌ fail | 2026-12-07 05:56 UTC | `main` (`2dc7dbc`) |
+| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Python | Public | 0 | ❌ fail | 2026-12-07 05:55 UTC | `main` (`420aa40`) |
 | [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp) | Go | Public | 0 | – | 2026-11-08 07:12 UTC | `main` (`a72df40`) |
 
 <details>
 <summary>Repository descriptions</summary>
 
-- [`caboose-ai/.github`](https://github.com/caboose-ai/.github): Organization profile, live repository status board, and shared GitHub workflows.
 - [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic): Tiny native YouTube Music wrapper for macOS, built from source via Homebrew
+- [`caboose-ai/.github`](https://github.com/caboose-ai/.github): Organization profile, live repository status board, and shared GitHub workflows.
 - [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap): Homebrew tap for Caboose AI CLI tools
 - [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills): Reusable Claude Code skills published by Caboose AI.
 - [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp): MCP server for a local World of Warcraft install: addons, WTF config and SavedVariables
