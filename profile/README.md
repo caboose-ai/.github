@@ -30,25 +30,25 @@
 
 ### Activity Snapshot
 
-_Last refreshed: 2026-12-11 15:02 UTC._
+_Last refreshed: 2026-12-12 09:31 UTC._
 
 _Most recent trigger: `caboose-ai/.github`._
 
 | Repository | Language | Visibility | Open | CI | Last push | Default branch |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | ⏳ running | 2026-12-10 22:38 UTC | `main` (`0d4fb83`) |
+| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Shell | Public | 0 | ❌ fail | 2026-12-12 05:56 UTC | `main` (`caf7d4b`) |
+| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | ⏳ running | 2026-12-11 15:02 UTC | `main` (`0a7ca0e`) |
 | [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 0 | ✅ pass | 2026-12-08 17:54 UTC | `main` (`ec54473`) |
 | [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 0 | ❌ fail | 2026-12-07 05:56 UTC | `main` (`2dc7dbc`) |
-| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Python | Public | 0 | ❌ fail | 2026-12-07 05:55 UTC | `main` (`420aa40`) |
 | [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp) | Go | Public | 0 | – | 2026-11-08 07:12 UTC | `main` (`a72df40`) |
 
 <details>
 <summary>Repository descriptions</summary>
 
+- [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills): Reusable Claude Code skills published by Caboose AI.
 - [`caboose-ai/.github`](https://github.com/caboose-ai/.github): Organization profile, live repository status board, and shared GitHub workflows.
 - [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic): Tiny native YouTube Music wrapper for macOS, built from source via Homebrew
 - [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap): Homebrew tap for Caboose AI CLI tools
-- [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills): Reusable Claude Code skills published by Caboose AI.
 - [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp): MCP server for a local World of Warcraft install: addons, WTF config and SavedVariables
 
 </details>
