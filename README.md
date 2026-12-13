@@ -1,5 +1,10 @@
 # caboose-ai/.github
 
+<!-- badges:start -->
+[![Update profile README](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml/badge.svg?branch=main)](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml)
+[![license](https://img.shields.io/github/license/caboose-ai/.github)](https://github.com/caboose-ai/.github/blob/main/LICENSE)
+<!-- badges:end -->
+
 Org-level files for [caboose-ai](https://github.com/caboose-ai): the public
 profile page, a reusable Go CI workflow, and the defaults GitHub applies to
 every repo in the org that has no files of its own.
