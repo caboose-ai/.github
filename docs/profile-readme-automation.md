@@ -5,9 +5,11 @@ This repository can refresh `profile/README.md` when another repo in the org upd
 The generated block is rendered by `caboose board` in
 [`caboose-ai/caboose`](https://github.com/caboose-ai/caboose) — the org brain;
 the workflow in `.github/workflows/update-profile-readme.yml` builds and runs
-it. The renderer is a byte-identical Go port of the retired
-`scripts/update_profile_readme.py`, with the same output format, markers,
-env vars, and event handling.
+it. The renderer is a Go port of the retired
+`scripts/update_profile_readme.py`, with the same markers, env vars, and
+event handling. Its table has a Status column that copies the badges from
+the badge block (between `<!-- badges:start -->` and `<!-- badges:end -->`)
+in each listed public repository's README.
 
 ## Receiver setup in this repo
 
