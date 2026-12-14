@@ -30,14 +30,14 @@
 
 ### Activity Snapshot
 
-_Last refreshed: 2026-12-13 22:16 UTC._
+_Last refreshed: 2026-12-14 14:00 UTC._
 
 _Most recent trigger: `caboose-ai/.github`._
 
 | Repository | Language | Visibility | Open | Status | Last push | Default branch |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | [![Update profile README](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml/badge.svg?branch=main)](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml) [![license](https://img.shields.io/github/license/caboose-ai/.github)](https://github.com/caboose-ai/.github/blob/main/LICENSE) | 2026-12-13 21:30 UTC | `main` (`6b7c077`) |
-| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Shell | Public | 0 | [![license](https://img.shields.io/github/license/caboose-ai/ai-skills)](https://github.com/caboose-ai/ai-skills/blob/main/LICENSE) | 2026-12-13 20:50 UTC | `main` (`3b9fffc`) |
+| [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Shell | Public | 0 | [![license](https://img.shields.io/github/license/caboose-ai/ai-skills)](https://github.com/caboose-ai/ai-skills/blob/main/LICENSE) | 2026-12-14 08:55 UTC | `main` (`861818f`) |
+| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | - | Public | 0 | [![Update profile README](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml/badge.svg?branch=main)](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml) [![license](https://img.shields.io/github/license/caboose-ai/.github)](https://github.com/caboose-ai/.github/blob/main/LICENSE) | 2026-12-13 22:16 UTC | `main` (`f775777`) |
 | [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic) | Swift | Public | 0 | [![build](https://github.com/caboose-ai/homebrew-ytmusic/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/caboose-ai/homebrew-ytmusic/actions/workflows/build.yml) [![version](https://img.shields.io/github/v/tag/caboose-ai/homebrew-ytmusic?sort=semver&label=version)](https://github.com/caboose-ai/homebrew-ytmusic/tags) [![license](https://img.shields.io/github/license/caboose-ai/homebrew-ytmusic)](https://github.com/caboose-ai/homebrew-ytmusic/blob/main/LICENSE) | 2026-12-13 20:46 UTC | `main` (`f63d21c`) |
 | [`caboose-ai/caboose-kit-releases`](https://github.com/caboose-ai/caboose-kit-releases) | - | Public | 0 | [![version](https://img.shields.io/github/v/release/caboose-ai/caboose-kit-releases?label=version)](https://github.com/caboose-ai/caboose-kit-releases/releases/latest) | 2026-12-13 20:24 UTC | `main` (`4286faa`) |
 | [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 0 | [![license](https://img.shields.io/github/license/caboose-ai/homebrew-tap)](https://github.com/caboose-ai/homebrew-tap/blob/main/LICENSE) | 2026-12-13 20:23 UTC | `main` (`8b756c0`) |
@@ -46,8 +46,8 @@ _Most recent trigger: `caboose-ai/.github`._
 <details>
 <summary>Repository descriptions</summary>
 
-- [`caboose-ai/.github`](https://github.com/caboose-ai/.github): Organization profile, live repository status board, and shared GitHub workflows.
 - [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills): Reusable Claude Code skills published by Caboose AI.
+- [`caboose-ai/.github`](https://github.com/caboose-ai/.github): Organization profile, live repository status board, and shared GitHub workflows.
 - [`caboose-ai/homebrew-ytmusic`](https://github.com/caboose-ai/homebrew-ytmusic): Tiny native YouTube Music wrapper for macOS, built from source via Homebrew
 - [`caboose-ai/caboose-kit-releases`](https://github.com/caboose-ai/caboose-kit-releases): Release binaries for caboose-kit, a Go CLI and Claude Code plugin. Source is private.
 - [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap): Homebrew tap for Caboose AI CLI tools
