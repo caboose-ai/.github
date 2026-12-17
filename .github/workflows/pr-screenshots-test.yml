@@ -1,0 +1,12 @@
+name: pr-screenshots-test
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  screenshots:
+    uses: ./.github/workflows/pr-screenshots.yml
+    with:
+      script-ref: cab-192-pr-screenshots
