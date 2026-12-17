@@ -26,7 +26,7 @@ def visible_files(files, patterns):
     pats = [p.strip() for p in patterns.split(",") if p.strip()]
     hits = []
     for f in files:
-        f = f.strip().lstrip("./")
+        f = f.strip().removeprefix("./")
         if not f:
             continue
         parts = f.split("/")
