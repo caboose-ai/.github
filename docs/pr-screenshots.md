@@ -1,24 +1,10 @@
-# How to add screenshots to a pull request
-
-Pictures live on one never-merged branch per repo named `pr-screenshots`, in a folder per PR:
-`pr-<number>/<page>-<width>-<light|dark>.png` (for example `pr-17/home-390-dark.png`).
-Check every picture first: no token, key or private data. In a public repo the pictures are public.
-
+# Screenshots in a pull request
+One never-merged branch `pr-screenshots` per repo, one folder per PR: `pr-<n>/<page>-<width>-<light|dark>.png`. Check each picture for tokens, keys and private data first (public repos show them to everyone).
 ```sh
-# once per repo: a second work tree (your PR branch stays untouched), then an empty branch in it
-git worktree add --detach ../shots && cd ../shots
-git switch --orphan pr-screenshots && git commit --allow-empty -m "pr-screenshots" && git push -u origin pr-screenshots
-# per PR: (branch exists) add the pictures and push
-git -C ../shots pull origin pr-screenshots   # second and later PRs
-mkdir -p ../shots/pr-<n> && cp /path/home-390-dark.png ../shots/pr-<n>/
-cd ../shots && git add pr-<n> && git commit -m "pr-<n> screenshots" && git push origin pr-screenshots && git rev-parse HEAD
+git worktree add --detach ../shots && cd ../shots   # once per repo, then:
+git switch --orphan pr-screenshots && git commit --allow-empty -m init && git push -u origin pr-screenshots
+git pull origin pr-screenshots; mkdir -p pr-<n>; cp /path/home-390-dark.png pr-<n>/   # later PRs start here
+git add pr-<n> && git commit -m "pr-<n> screenshots" && git push origin pr-screenshots && git rev-parse HEAD
 ```
-
-Put each picture in the PR body, under `## Screenshots`, with a link pinned to that commit (`<sha>` is the hash printed by the last command):
-
-```md
-![home, 390 px, dark, shows commit abc1234](https://github.com/caboose-ai/<repo>/blob/<sha>/pr-<n>/home-390-dark.png?raw=true)
-```
-
-Take new pictures when new commits change the look. Nothing visible changed? Write `No visible change: <reason>` instead.
-The `pr-screenshots.yml` workflow can check this on a PR: see [the workflow](../.github/workflows/pr-screenshots.yml).
+In the PR body under `## Screenshots`: `![home, 390 px, dark, commit abc1234](https://github.com/caboose-ai/<repo>/blob/<sha>/pr-<n>/home-390-dark.png?raw=true)`
+No visible change? Write `No visible change: <reason>`. Check: [pr-screenshots.yml](../.github/workflows/pr-screenshots.yml).

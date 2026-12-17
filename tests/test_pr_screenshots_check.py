@@ -58,6 +58,12 @@ class Files(unittest.TestCase):
                  "app/static/logo.svg", "ui/App.tsx", "ui/B.jsx"]
         self.assertEqual(c.visible_files(files, c.DEFAULT_PATTERNS), files)
 
+    def test_dot_directory_paths(self):
+        files = [".storybook/x.html", "./.hidden/page.css", "./web/a.html"]
+        self.assertEqual(c.visible_files(files, c.DEFAULT_PATTERNS),
+                         [".storybook/x.html", ".hidden/page.css", "web/a.html"])
+        self.assertEqual(c.visible_files(["./app/static/a.txt"], "static/"), ["app/static/a.txt"])
+
     def test_default_misses(self):
         files = ["main.go", "README.md", "docs/templates-notes.md", "src/statics.go"]
         self.assertEqual(c.visible_files(files, c.DEFAULT_PATTERNS), [])
