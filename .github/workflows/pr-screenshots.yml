@@ -1,0 +1,60 @@
+name: pr-screenshots
+
+# Reusable check: fail a pull request that changes visible files (pages, styles,
+# templates) when its "Screenshots" section has no picture and no
+# "No visible change: <reason>" line. It only reports; making it block a merge
+# is a repo setting that the owner turns on. Call it from the app repo with:
+#
+#   name: pr-screenshots
+#   on:
+#     pull_request:
+#       types: [opened, edited, synchronize, reopened]
+#   permissions:
+#     contents: read
+#     pull-requests: read
+#   jobs:
+#     screenshots:
+#       uses: caboose-ai/.github/.github/workflows/pr-screenshots.yml@main
+
+on:
+  workflow_call:
+    inputs:
+      visible-patterns:
+        description: "Comma-separated patterns of files a person sees. A trailing / means a directory."
+        type: string
+        required: false
+        default: "*.html,*.css,*.tmpl,templates/,static/,*.tsx,*.jsx"
+      script-ref:
+        description: "Ref of caboose-ai/.github that holds the check script."
+        type: string
+        required: false
+        default: main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Get the check script
+        uses: actions/checkout@v4
+        with:
+          repository: caboose-ai/.github
+          ref: ${{ inputs.script-ref }}
+          path: .pr-screenshots-tool
+      - name: Check the Screenshots section
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_URL: ${{ github.event.pull_request.url }}
+          PATTERNS: ${{ inputs.visible-patterns }}
+        run: |
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.md"
+          gh api --paginate "$PR_URL/files" --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
+          python3 -I .pr-screenshots-tool/scripts/pr_screenshots_check.py \
+            --body-file "$RUNNER_TEMP/body.md" \
+            --files-file "$RUNNER_TEMP/files.txt" \
+            --patterns "$PATTERNS"
