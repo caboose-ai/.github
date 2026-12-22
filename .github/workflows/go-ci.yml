@@ -5,35 +5,115 @@ name: go-ci
 #   jobs:
 #     ci:
 #       uses: caboose-ai/.github/.github/workflows/go-ci.yml@main
+#
+# Inputs (all optional):
+#   working-directory  folder that holds go.mod (default ".")
+#   coverage-floor     fixed minimum total coverage in percent, for example "90".
+#                      Empty means no fixed floor.
+#   max-drop           how many points a pull request may lower total coverage
+#                      against its base branch (default "0.5")
+#
+# The test job writes the total statement coverage into the job summary. On a
+# pull request it also measures the base commit and fails when coverage drops
+# by more than max-drop points, or falls below coverage-floor.
 
 on:
   workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: "."
+      coverage-floor:
+        type: string
+        default: ""
+      max-drop:
+        type: string
+        default: "0.5"
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
         run: go vet ./...
       - name: test
-        run: go test -race ./...
+        run: go test -race -coverprofile="$RUNNER_TEMP/cover.out" ./...
       - name: build
         run: go build ./...
+      - name: coverage
+        env:
+          FLOOR: ${{ inputs.coverage-floor }}
+          MAX_DROP: ${{ inputs.max-drop }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          WORKDIR: ${{ inputs.working-directory }}
+        run: |
+          set -u
+          total() { go tool cover -func="$1" | awk '/^total:/ {sub(/%/, "", $NF); print $NF}'; }
+          cur=$(total "$RUNNER_TEMP/cover.out")
+          fail=0
+          {
+            echo "## Go coverage"
+            echo
+            echo "Total statement coverage: **${cur}%** (go test -race -coverprofile)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FLOOR" ]; then
+            if awk -v c="$cur" -v f="$FLOOR" 'BEGIN { exit !(c + 0 < f + 0) }'; then
+              echo "- Fixed floor ${FLOOR}%: **FAIL** (${cur}% is below it)" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::Coverage ${cur}% is below the fixed floor of ${FLOOR}%"
+              fail=1
+            else
+              echo "- Fixed floor ${FLOOR}%: pass" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          if [ -n "$BASE_SHA" ]; then
+            base_dir="$RUNNER_TEMP/base"
+            git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
+            if (cd "$base_dir/$WORKDIR" && go test -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
+              base=$(total "$RUNNER_TEMP/base-cover.out")
+              delta=$(awk -v c="$cur" -v b="$base" 'BEGIN { printf "%.1f", c - b }')
+              echo "- Base branch (${BASE_SHA:0:7}): ${base}%, change: ${delta} points (allowed drop: ${MAX_DROP})" >> "$GITHUB_STEP_SUMMARY"
+              if awk -v c="$cur" -v b="$base" -v m="$MAX_DROP" 'BEGIN { exit !(b - c > m + 0) }'; then
+                echo "- No-going-backwards check: **FAIL**" >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Coverage fell from ${base}% to ${cur}%, more than ${MAX_DROP} points"
+                fail=1
+              else
+                echo "- No-going-backwards check: pass" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              echo "- Base branch tests did not pass, so no comparison was made (see log)." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Base branch tests failed; coverage was not compared"
+              tail -n 20 "$RUNNER_TEMP/base-test.log"
+            fi
+          fi
+          exit "$fail"
 
   vuln:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
