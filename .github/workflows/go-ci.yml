@@ -12,10 +12,18 @@ name: go-ci
 #                      Empty means no fixed floor.
 #   max-drop           how many points a pull request may lower total coverage
 #                      against its base branch (default "0.5")
+#   test-timeout       go test -timeout for the test job, a Go duration such as
+#                      "10m" or "1h30m" (default "10m")
+#   slow-tests         Go test name regex of slow suites. Empty (default) means
+#                      all tests run in the test job. When set, the test job
+#                      skips them (go test -skip) and a separate slow job runs
+#                      only them, without -race.
+#   slow-test-timeout  go test -timeout for the slow job (default "30m")
 #
-# The test job writes the total statement coverage into the job summary. On a
-# pull request it also measures the base commit and fails when coverage drops
-# by more than max-drop points, or falls below coverage-floor.
+# The test job (and the slow job) write a coverage profile. The coverage job
+# merges them, writes the total statement coverage into the job summary and,
+# on a pull request, measures the base commit and fails when coverage drops by
+# more than max-drop points, or falls below coverage-floor.
 
 on:
   workflow_call:
@@ -29,12 +37,101 @@ on:
       max-drop:
         type: string
         default: "0.5"
+      test-timeout:
+        type: string
+        default: "10m"
+      slow-tests:
+        type: string
+        default: ""
+      slow-test-timeout:
+        type: string
+        default: "30m"
 
 permissions:
   contents: read
 
 jobs:
   test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: check timeout
+        env:
+          VALUE: ${{ inputs.test-timeout }}
+        shell: bash
+        run: |
+          if ! [[ "$VALUE" =~ ^(0|([0-9]+([.][0-9]+)?(ns|us|ms|s|m|h))+)$ ]]; then
+            echo "::error::test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
+            exit 1
+          fi
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: vet
+        run: go vet ./...
+      - name: test
+        env:
+          TEST_TIMEOUT: ${{ inputs.test-timeout }}
+          SLOW: ${{ inputs.slow-tests }}
+        run: |
+          skip=()
+          if [ -n "$SLOW" ]; then skip=(-skip "$SLOW"); fi
+          go test -race -timeout "$TEST_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-test.out" "${skip[@]}" ./...
+      - name: build
+        run: go build ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-cover-test
+          path: ${{ runner.temp }}/cover-test.out
+          retention-days: 1
+
+  slow:
+    if: ${{ inputs.slow-tests != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: check timeout
+        env:
+          VALUE: ${{ inputs.slow-test-timeout }}
+        shell: bash
+        run: |
+          if ! [[ "$VALUE" =~ ^(0|([0-9]+([.][0-9]+)?(ns|us|ms|s|m|h))+)$ ]]; then
+            echo "::error::slow-test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
+            exit 1
+          fi
+      - name: slow tests (no -race)
+        env:
+          SLOW_TIMEOUT: ${{ inputs.slow-test-timeout }}
+          SLOW: ${{ inputs.slow-tests }}
+        run: go test -timeout "$SLOW_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-slow.out" -run "$SLOW" ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-cover-slow
+          path: ${{ runner.temp }}/cover-slow.out
+          retention-days: 1
+
+  coverage:
+    needs: [test, slow]
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.slow.result == 'success' || needs.slow.result == 'skipped') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -49,20 +146,22 @@ jobs:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
-      - name: gofmt
-        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - name: vet
-        run: go vet ./...
-      - name: test
-        run: go test -race -coverprofile="$RUNNER_TEMP/cover.out" ./...
-      - name: build
-        run: go build ./...
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: go-cover-*
+          path: ${{ runner.temp }}/profiles
+      - name: merge profiles
+        run: |
+          out="$RUNNER_TEMP/cover.out"
+          echo "mode: atomic" > "$out"
+          for f in "$RUNNER_TEMP"/profiles/*/*.out; do tail -n +2 "$f" >> "$out"; done
       - name: coverage
         env:
           FLOOR: ${{ inputs.coverage-floor }}
           MAX_DROP: ${{ inputs.max-drop }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           WORKDIR: ${{ inputs.working-directory }}
+          BASE_TIMEOUT: ${{ inputs.slow-tests != '' && inputs.slow-test-timeout || inputs.test-timeout }}
         shell: bash
         run: |
           set -u
@@ -95,7 +194,7 @@ jobs:
           if [ -n "$BASE_SHA" ]; then
             base_dir="$RUNNER_TEMP/base"
             git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
-            if (cd "$base_dir/$WORKDIR" && go test -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
+            if (cd "$base_dir/$WORKDIR" && go test -timeout "$BASE_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
               base=$(total "$RUNNER_TEMP/base-cover.out")
               delta=$(awk -v c="$cur" -v b="$base" 'BEGIN { printf "%.2f", c - b }')
               echo "- Base branch (${BASE_SHA:0:7}): ${base}%, change: ${delta} points (allowed drop: ${MAX_DROP})" >> "$GITHUB_STEP_SUMMARY"

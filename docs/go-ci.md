@@ -2,7 +2,7 @@
 
 Call it from a repo with `uses: caboose-ai/.github/.github/workflows/go-ci.yml@main`.
 
-Checks: gofmt, vet, `go test -race -coverprofile`, build, govulncheck.
+Jobs: `test` (gofmt, vet, `go test -race`, build), `slow` (only when `slow-tests` is set), `coverage` (merge, summary, checks), `vuln` (govulncheck).
 
 Coverage:
 - The job summary shows the total statement coverage %.
@@ -15,6 +15,17 @@ Coverage:
   Any other value fails the coverage step with a clear message.
 - `coverage-floor` sets a fixed minimum, for example `"90"`. Use it once a repo
   reaches its target. Empty means no fixed floor.
+- `test-timeout` is the `go test -timeout` of the test job: a Go duration such
+  as `10m` or `1h30m` (default `10m`). It is passed in an environment variable
+  and checked first: a value that is not a Go duration fails the job with a
+  clear message.
+- `slow-tests` is a Go test name regex (for example `TestReplay`) for suites
+  that are too slow with `-race`. Empty (default) changes nothing. When set,
+  the test job skips them (`go test -skip`) and a separate `slow` job runs only
+  them, without `-race`, with `slow-test-timeout` (default `30m`, checked the
+  same way). Coverage still counts both: the `coverage` job merges the two
+  profiles. The base commit comparison then runs all tests without `-race`
+  with the slow timeout.
 - `working-directory` is for repos where go.mod is not in the root.
 
 Example:
