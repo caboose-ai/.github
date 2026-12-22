@@ -30,7 +30,7 @@ Coverage:
   changes nothing. Use `/dev/shm` for suites that depend on the order a
   filesystem lists a folder: tmpfs lists the newest entry first, ext4 (the
   runner `/tmp`) does not. It must be an absolute path made of letters, digits,
-  `.`, `_` and `-`.
+  `.`, `_` and `-`. When it is set, `GOTMPDIR` is set to the runner temp folder, so the Go build and coverage files stay on disk (`/dev/shm` is small).
 - `working-directory` is for repos where go.mod is not in the root.
 
 Example:
