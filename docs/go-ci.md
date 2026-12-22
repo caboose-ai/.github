@@ -26,6 +26,11 @@ Coverage:
   same way). Coverage still counts both: the `coverage` job merges the two
   profiles. The base commit comparison then runs all tests without `-race`
   with the slow timeout.
+- `tmpdir` sets `TMPDIR` for the test steps (test, slow). Empty (default)
+  changes nothing. Use `/dev/shm` for suites that depend on the order a
+  filesystem lists a folder: tmpfs lists the newest entry first, ext4 (the
+  runner `/tmp`) does not. It must be an absolute path made of letters, digits,
+  `.`, `_` and `-`.
 - `working-directory` is for repos where go.mod is not in the root.
 
 Example:
