@@ -26,11 +26,10 @@ Coverage:
   same way). Coverage still counts both: the `coverage` job merges the two
   profiles. The base commit comparison then runs all tests without `-race`
   with the slow timeout.
-- `tmpdir` sets `TMPDIR` for the test steps (test, slow). Empty (default)
-  changes nothing. Use `/dev/shm` for suites that depend on the order a
-  filesystem lists a folder: tmpfs lists the newest entry first, ext4 (the
-  runner `/tmp`) does not. It must be an absolute path made of letters, digits,
-  `.`, `_` and `-`. When it is set, `GOTMPDIR` is set to the runner temp folder, so the Go build and coverage files stay on disk (`/dev/shm` is small).
+- `tmpfs-tmp` (default `false`): when `true`, the test, slow and coverage
+  jobs mount a tmpfs on `/tmp` before the tests run. Use it for suites that
+  hard-code `/tmp` and depend on the order a filesystem lists a folder: tmpfs
+  lists the newest entry first, ext4 (the runner `/tmp`) does not.
 - `working-directory` is for repos where go.mod is not in the root.
 
 Example:

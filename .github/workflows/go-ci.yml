@@ -19,10 +19,10 @@ name: go-ci
 #                      skips them (go test -skip) and a separate slow job runs
 #                      only them, without -race.
 #   slow-test-timeout  go test -timeout for the slow job (default "30m")
-#   tmpdir             folder for TMPDIR while the tests run, for example
-#                      "/dev/shm". Empty (default) leaves TMPDIR alone. Some
-#                      suites depend on the order a filesystem lists a folder:
-#                      tmpfs lists the newest entry first, ext4 does not.
+#   tmpfs-tmp          "true" mounts a tmpfs on /tmp before the tests run (default
+#                      "false"). Some suites hard-code /tmp and depend on the
+#                      order a filesystem lists a folder: tmpfs lists the newest
+#                      entry first, ext4 (the runner /tmp) does not.
 #
 # The test job (and the slow job) write a coverage profile. The coverage job
 # merges them, writes the total statement coverage into the job summary and,
@@ -50,9 +50,9 @@ on:
       slow-test-timeout:
         type: string
         default: "30m"
-      tmpdir:
-        type: string
-        default: ""
+      tmpfs-tmp:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,24 +81,15 @@ jobs:
             echo "::error::test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: check tmpdir
-        env:
-          VALUE: ${{ inputs.tmpdir }}
-        shell: bash
-        run: |
-          if [ -n "$VALUE" ] && ! [[ "$VALUE" =~ ^(/[A-Za-z0-9._-]+)+$ ]]; then
-            echo "::error::tmpdir must be an absolute path such as /dev/shm, got '${VALUE}'"
-            exit 1
-          fi
+      - name: tmpfs on /tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
         run: go vet ./...
       - name: test
         env:
-          TMPDIR: ${{ inputs.tmpdir }}
-          # keep the go build and coverage files on disk: /dev/shm is small
-          GOTMPDIR: ${{ inputs.tmpdir != '' && runner.temp || '' }}
           TEST_TIMEOUT: ${{ inputs.test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: |
@@ -137,20 +128,11 @@ jobs:
             echo "::error::slow-test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: check tmpdir
-        env:
-          VALUE: ${{ inputs.tmpdir }}
-        shell: bash
-        run: |
-          if [ -n "$VALUE" ] && ! [[ "$VALUE" =~ ^(/[A-Za-z0-9._-]+)+$ ]]; then
-            echo "::error::tmpdir must be an absolute path such as /dev/shm, got '${VALUE}'"
-            exit 1
-          fi
+      - name: tmpfs on /tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
       - name: slow tests (no -race)
         env:
-          TMPDIR: ${{ inputs.tmpdir }}
-          # keep the go build and coverage files on disk: /dev/shm is small
-          GOTMPDIR: ${{ inputs.tmpdir != '' && runner.temp || '' }}
           SLOW_TIMEOUT: ${{ inputs.slow-test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: go test -timeout "$SLOW_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-slow.out" -run "$SLOW" ./...
@@ -186,13 +168,15 @@ jobs:
           out="$RUNNER_TEMP/cover.out"
           echo "mode: atomic" > "$out"
           for f in "$RUNNER_TEMP"/profiles/*/*.out; do tail -n +2 "$f" >> "$out"; done
+      - name: tmpfs on /tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
       - name: coverage
         env:
           FLOOR: ${{ inputs.coverage-floor }}
           MAX_DROP: ${{ inputs.max-drop }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           WORKDIR: ${{ inputs.working-directory }}
-          TEST_TMPDIR: ${{ inputs.tmpdir }}
           BASE_TIMEOUT: ${{ inputs.slow-tests != '' && inputs.slow-test-timeout || inputs.test-timeout }}
         shell: bash
         run: |
@@ -226,7 +210,7 @@ jobs:
           if [ -n "$BASE_SHA" ]; then
             base_dir="$RUNNER_TEMP/base"
             git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
-            if (cd "$base_dir/$WORKDIR" && TMPDIR="${TEST_TMPDIR:-${TMPDIR:-/tmp}}" GOTMPDIR="${TEST_TMPDIR:+$RUNNER_TEMP}" go test -timeout "$BASE_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
+            if (cd "$base_dir/$WORKDIR" && go test -timeout "$BASE_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
               base=$(total "$RUNNER_TEMP/base-cover.out")
               delta=$(awk -v c="$cur" -v b="$base" 'BEGIN { printf "%.2f", c - b }')
               echo "- Base branch (${BASE_SHA:0:7}): ${base}%, change: ${delta} points (allowed drop: ${MAX_DROP})" >> "$GITHUB_STEP_SUMMARY"
