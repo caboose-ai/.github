@@ -5,35 +5,253 @@ name: go-ci
 #   jobs:
 #     ci:
 #       uses: caboose-ai/.github/.github/workflows/go-ci.yml@main
+#
+# Inputs (all optional):
+#   working-directory  folder that holds go.mod (default ".")
+#   coverage-floor     fixed minimum total coverage in percent, for example "90".
+#                      Empty means no fixed floor.
+#   max-drop           how many points a pull request may lower total coverage
+#                      against its base branch (default "0.5")
+#   test-timeout       go test -timeout for the test job, a Go duration such as
+#                      "10m" or "1h30m" (default "10m")
+#   slow-tests         Go test name regex of slow suites. Empty (default) means
+#                      all tests run in the test job. When set, the test job
+#                      skips them (go test -skip) and a separate slow job runs
+#                      only them, without -race.
+#   slow-test-timeout  go test -timeout for the slow job (default "30m")
+#   tmpfs-tmp          "true" mounts a tmpfs on /tmp and /var/tmp before the tests run (default
+#                      "false"). Some suites hard-code /tmp and /var/tmp and depend on the
+#                      order a filesystem lists a folder: tmpfs lists the newest
+#                      entry first, ext4 (the runner /tmp) does not.
+#
+# The test job (and the slow job) write a coverage profile. The coverage job
+# merges them, writes the total statement coverage into the job summary and,
+# on a pull request, measures the base commit and fails when coverage drops by
+# more than max-drop points, or falls below coverage-floor.
 
 on:
   workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: "."
+      coverage-floor:
+        type: string
+        default: ""
+      max-drop:
+        type: string
+        default: "0.5"
+      test-timeout:
+        type: string
+        default: "10m"
+      slow-tests:
+        type: string
+        default: ""
+      slow-test-timeout:
+        type: string
+        default: "30m"
+      tmpfs-tmp:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: check timeout
+        env:
+          VALUE: ${{ inputs.test-timeout }}
+        shell: bash
+        run: |
+          if ! [[ "$VALUE" =~ ^(0|([0-9]+([.][0-9]+)?(ns|us|ms|s|m|h))+)$ ]]; then
+            echo "::error::test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
+            exit 1
+          fi
+      - name: tmpfs on /tmp and /var/tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
         run: go vet ./...
       - name: test
-        run: go test -race ./...
+        env:
+          # keep the Go build and coverage files on disk, not on the tmpfs
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
+          TEST_TIMEOUT: ${{ inputs.test-timeout }}
+          SLOW: ${{ inputs.slow-tests }}
+        run: |
+          skip=()
+          if [ -n "$SLOW" ]; then skip=(-skip "$SLOW"); fi
+          go test -race -timeout "$TEST_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-test.out" "${skip[@]}" ./...
       - name: build
         run: go build ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-cover-test
+          path: ${{ runner.temp }}/cover-test.out
+          retention-days: 1
+
+  slow:
+    if: ${{ inputs.slow-tests != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: check timeout
+        env:
+          VALUE: ${{ inputs.slow-test-timeout }}
+        shell: bash
+        run: |
+          if ! [[ "$VALUE" =~ ^(0|([0-9]+([.][0-9]+)?(ns|us|ms|s|m|h))+)$ ]]; then
+            echo "::error::slow-test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
+            exit 1
+          fi
+      - name: tmpfs on /tmp and /var/tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
+      - name: slow tests (no -race)
+        env:
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
+          SLOW_TIMEOUT: ${{ inputs.slow-test-timeout }}
+          SLOW: ${{ inputs.slow-tests }}
+        run: go test -timeout "$SLOW_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-slow.out" -run "$SLOW" ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-cover-slow
+          path: ${{ runner.temp }}/cover-slow.out
+          retention-days: 1
+
+  coverage:
+    needs: [test, slow]
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.slow.result == 'success' || needs.slow.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: go-cover-*
+          path: ${{ runner.temp }}/profiles
+      - name: merge profiles
+        run: |
+          out="$RUNNER_TEMP/cover.out"
+          echo "mode: atomic" > "$out"
+          for f in "$RUNNER_TEMP"/profiles/*/*.out; do tail -n +2 "$f" >> "$out"; done
+      - name: tmpfs on /tmp and /var/tmp
+        if: ${{ inputs.tmpfs-tmp }}
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
+      - name: coverage
+        env:
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
+          FLOOR: ${{ inputs.coverage-floor }}
+          MAX_DROP: ${{ inputs.max-drop }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          WORKDIR: ${{ inputs.working-directory }}
+          BASE_TIMEOUT: ${{ inputs.slow-tests != '' && inputs.slow-test-timeout || inputs.test-timeout }}
+        shell: bash
+        run: |
+          set -u
+          num='^[0-9]+([.][0-9]+)?$'
+          if [ -n "$FLOOR" ] && ! [[ "$FLOOR" =~ $num ]]; then
+            echo "::error::coverage-floor must be a number such as 90 or 87.5, got '${FLOOR}'"
+            exit 1
+          fi
+          if ! [[ "$MAX_DROP" =~ $num ]]; then
+            echo "::error::max-drop must be a number such as 0.5, got '${MAX_DROP}'"
+            exit 1
+          fi
+          total() { go tool cover -func="$1" | awk '/^total:/ {sub(/%/, "", $NF); print $NF}'; }
+          cur=$(total "$RUNNER_TEMP/cover.out")
+          fail=0
+          {
+            echo "## Go coverage"
+            echo
+            echo "Total statement coverage: **${cur}%** (go test -race -coverprofile)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FLOOR" ]; then
+            if awk -v c="$cur" -v f="$FLOOR" 'BEGIN { exit !(c + 0 < f + 0) }'; then
+              echo "- Fixed floor ${FLOOR}%: **FAIL** (${cur}% is below it)" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::Coverage ${cur}% is below the fixed floor of ${FLOOR}%"
+              fail=1
+            else
+              echo "- Fixed floor ${FLOOR}%: pass" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          if [ -n "$BASE_SHA" ]; then
+            base_dir="$RUNNER_TEMP/base"
+            git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
+            if (cd "$base_dir/$WORKDIR" && go test -timeout "$BASE_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/base-cover.out" ./... >"$RUNNER_TEMP/base-test.log" 2>&1); then
+              base=$(total "$RUNNER_TEMP/base-cover.out")
+              delta=$(awk -v c="$cur" -v b="$base" 'BEGIN { printf "%.2f", c - b }')
+              echo "- Base branch (${BASE_SHA:0:7}): ${base}%, change: ${delta} points (allowed drop: ${MAX_DROP})" >> "$GITHUB_STEP_SUMMARY"
+              if awk -v c="$cur" -v b="$base" -v m="$MAX_DROP" 'BEGIN { exit !(b - c > m + 0) }'; then
+                echo "- No-going-backwards check: **FAIL**" >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Coverage fell from ${base}% to ${cur}%, more than ${MAX_DROP} points"
+                fail=1
+              else
+                echo "- No-going-backwards check: pass" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              echo "- Base branch tests did not pass, so no comparison was made (see log)." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Base branch tests failed; coverage was not compared"
+              tail -n 20 "$RUNNER_TEMP/base-test.log"
+            fi
+          fi
+          exit "$fail"
 
   vuln:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
