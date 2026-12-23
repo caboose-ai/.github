@@ -19,8 +19,8 @@ name: go-ci
 #                      skips them (go test -skip) and a separate slow job runs
 #                      only them, without -race.
 #   slow-test-timeout  go test -timeout for the slow job (default "30m")
-#   tmpfs-tmp          "true" mounts a tmpfs on /tmp before the tests run (default
-#                      "false"). Some suites hard-code /tmp and depend on the
+#   tmpfs-tmp          "true" mounts a tmpfs on /tmp and /var/tmp before the tests run (default
+#                      "false"). Some suites hard-code /tmp and /var/tmp and depend on the
 #                      order a filesystem lists a folder: tmpfs lists the newest
 #                      entry first, ext4 (the runner /tmp) does not.
 #
@@ -81,9 +81,11 @@ jobs:
             echo "::error::test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: tmpfs on /tmp
+      - name: tmpfs on /tmp and /var/tmp
         if: ${{ inputs.tmpfs-tmp }}
-        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
@@ -130,9 +132,11 @@ jobs:
             echo "::error::slow-test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: tmpfs on /tmp
+      - name: tmpfs on /tmp and /var/tmp
         if: ${{ inputs.tmpfs-tmp }}
-        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: slow tests (no -race)
         env:
           GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
@@ -171,9 +175,11 @@ jobs:
           out="$RUNNER_TEMP/cover.out"
           echo "mode: atomic" > "$out"
           for f in "$RUNNER_TEMP"/profiles/*/*.out; do tail -n +2 "$f" >> "$out"; done
-      - name: tmpfs on /tmp
+      - name: tmpfs on /tmp and /var/tmp
         if: ${{ inputs.tmpfs-tmp }}
-        run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+        run: |
+          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
+          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: coverage
         env:
           GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
