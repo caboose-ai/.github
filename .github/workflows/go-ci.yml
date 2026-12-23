@@ -90,6 +90,8 @@ jobs:
         run: go vet ./...
       - name: test
         env:
+          # keep the Go build and coverage files on disk, not on the tmpfs
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           TEST_TIMEOUT: ${{ inputs.test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: |
@@ -133,6 +135,7 @@ jobs:
         run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
       - name: slow tests (no -race)
         env:
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           SLOW_TIMEOUT: ${{ inputs.slow-test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: go test -timeout "$SLOW_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-slow.out" -run "$SLOW" ./...
@@ -173,6 +176,7 @@ jobs:
         run: sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
       - name: coverage
         env:
+          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           FLOOR: ${{ inputs.coverage-floor }}
           MAX_DROP: ${{ inputs.max-drop }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

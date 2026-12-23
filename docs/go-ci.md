@@ -29,7 +29,8 @@ Coverage:
 - `tmpfs-tmp` (default `false`): when `true`, the test, slow and coverage
   jobs mount a tmpfs on `/tmp` before the tests run. Use it for suites that
   hard-code `/tmp` and depend on the order a filesystem lists a folder: tmpfs
-  lists the newest entry first, ext4 (the runner `/tmp`) does not.
+  lists the newest entry first, ext4 (the runner `/tmp`) does not. `GOTMPDIR` is
+  set to the runner temp folder so the Go build and coverage files stay on disk.
 - `working-directory` is for repos where go.mod is not in the root.
 
 Example:
