@@ -19,10 +19,6 @@ name: go-ci
 #                      skips them (go test -skip) and a separate slow job runs
 #                      only them, without -race.
 #   slow-test-timeout  go test -timeout for the slow job (default "30m")
-#   tmpfs-tmp          "true" mounts a tmpfs on /tmp and /var/tmp before the tests run (default
-#                      "false"). Some suites hard-code /tmp and /var/tmp and depend on the
-#                      order a filesystem lists a folder: tmpfs lists the newest
-#                      entry first, ext4 (the runner /tmp) does not.
 #
 # The test job (and the slow job) write a coverage profile. The coverage job
 # merges them, writes the total statement coverage into the job summary and,
@@ -50,9 +46,6 @@ on:
       slow-test-timeout:
         type: string
         default: "30m"
-      tmpfs-tmp:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -81,19 +74,12 @@ jobs:
             echo "::error::test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: tmpfs on /tmp and /var/tmp
-        if: ${{ inputs.tmpfs-tmp }}
-        run: |
-          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
-          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
         run: go vet ./...
       - name: test
         env:
-          # keep the Go build and coverage files on disk, not on the tmpfs
-          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           TEST_TIMEOUT: ${{ inputs.test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: |
@@ -132,14 +118,8 @@ jobs:
             echo "::error::slow-test-timeout must be a Go duration such as 10m or 1h30m, got '${VALUE}'"
             exit 1
           fi
-      - name: tmpfs on /tmp and /var/tmp
-        if: ${{ inputs.tmpfs-tmp }}
-        run: |
-          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
-          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: slow tests (no -race)
         env:
-          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           SLOW_TIMEOUT: ${{ inputs.slow-test-timeout }}
           SLOW: ${{ inputs.slow-tests }}
         run: go test -timeout "$SLOW_TIMEOUT" -covermode=atomic -coverprofile="$RUNNER_TEMP/cover-slow.out" -run "$SLOW" ./...
@@ -175,14 +155,8 @@ jobs:
           out="$RUNNER_TEMP/cover.out"
           echo "mode: atomic" > "$out"
           for f in "$RUNNER_TEMP"/profiles/*/*.out; do tail -n +2 "$f" >> "$out"; done
-      - name: tmpfs on /tmp and /var/tmp
-        if: ${{ inputs.tmpfs-tmp }}
-        run: |
-          sudo mount -t tmpfs -o mode=1777 tmpfs /tmp
-          sudo mount -t tmpfs -o mode=1777 tmpfs /var/tmp
       - name: coverage
         env:
-          GOTMPDIR: ${{ inputs.tmpfs-tmp && runner.temp || '' }}
           FLOOR: ${{ inputs.coverage-floor }}
           MAX_DROP: ${{ inputs.max-drop }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
