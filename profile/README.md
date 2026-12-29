@@ -30,13 +30,13 @@
 
 ### Activity Snapshot
 
-_Last refreshed: 2026-12-29 07:03 UTC._
+_Last refreshed: 2026-12-29 19:56 UTC._
 
 _Most recent trigger: `caboose-ai/.github`._
 
 | Repository | Language | Visibility | Open | Status | Last push | Default branch |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | Python | Public | 0 | [![Update profile README](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml/badge.svg?branch=main)](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml) [![license](https://img.shields.io/github/license/caboose-ai/.github)](https://github.com/caboose-ai/.github/blob/main/LICENSE) | 2026-12-28 22:25 UTC | `main` (`37bde0f`) |
+| [`caboose-ai/.github`](https://github.com/caboose-ai/.github) | Python | Public | 0 | [![Update profile README](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml/badge.svg?branch=main)](https://github.com/caboose-ai/.github/actions/workflows/update-profile-readme.yml) [![license](https://img.shields.io/github/license/caboose-ai/.github)](https://github.com/caboose-ai/.github/blob/main/LICENSE) | 2026-12-29 07:03 UTC | `main` (`00dea87`) |
 | [`caboose-ai/wow-mcp`](https://github.com/caboose-ai/wow-mcp) | Go | Public | 0 | [![version](https://img.shields.io/github/v/tag/caboose-ai/wow-mcp?sort=semver&label=version)](https://github.com/caboose-ai/wow-mcp/tags) [![license](https://img.shields.io/github/license/caboose-ai/wow-mcp)](https://github.com/caboose-ai/wow-mcp/blob/main/LICENSE) | 2026-12-26 10:18 UTC | `main` (`c2199dd`) |
 | [`caboose-ai/homebrew-tap`](https://github.com/caboose-ai/homebrew-tap) | Ruby | Public | 0 | [![license](https://img.shields.io/github/license/caboose-ai/homebrew-tap)](https://github.com/caboose-ai/homebrew-tap/blob/main/LICENSE) | 2026-12-26 10:10 UTC | `main` (`d54083c`) |
 | [`caboose-ai/ai-skills`](https://github.com/caboose-ai/ai-skills) | Shell | Public | 0 | [![license](https://img.shields.io/github/license/caboose-ai/ai-skills)](https://github.com/caboose-ai/ai-skills/blob/main/LICENSE) | 2026-12-23 03:19 UTC | `main` (`377015e`) |
